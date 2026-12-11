@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Order Queue · Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+    <div class="brand">
+    <!-- අලුත් SVG Logo එක -->
+    <div class="brand-logo">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+        <line x1="3" y1="6" x2="21" y2="6"></line>
+        <path d="M16 10a4 4 0 0 1-8 0"></path>
+      </svg>
+    </div>
+    <div>
+      <div class="brand-name" id="brandNameDisplay">Aurora Fashion</div>
+      <div class="brand-sub">Queue Manager</div>
+    </div>
+  </div>
+  </div>
+
+  <!-- Navigation Items -->
+  <div class="nav-item active" data-view="queue">
+    <span class="nav-text">Queue</span>
+    <span class="nav-badge" id="navPending">0</span>
+  </div>
+  
+  <div class="nav-item" data-view="all">
+    <span class="nav-text">Orders</span>
+  </div>
+  
+  <div class="nav-item" data-view="delivered">
+    <span class="nav-text">Delivered</span>
+  </div>
+  
+  <div class="nav-item" data-view="settings">
+    <span class="nav-text">Settings</span>
+  </div>
+
+  <div class="sidebar-footer">Order Queue Manager</div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <div class="topbar">
+    <div>
+      <div class="page-title" id="viewTitle">Order Queue</div>
+      <div class="page-sub" id="viewSub">Pending orders first — manage & update</div>
+    </div>
+    <button class="btn-primary" onclick="openModal()" id="newOrderBtn">
+      <span>＋</span> New Order
+    </button>
+  </div>
+
+  <!-- VIEW: SETTINGS -->
+  <div id="settingsView" style="display: none;">
+    <div class="panel">
+      <div class="panel-head"><div class="panel-title"><span class="dot"></span> Business Settings</div></div>
+      <div class="form-grid">
+        <div class="field">
+          <label>Business Name</label>
+          <input type="text" id="setBusinessName" placeholder="Aurora Fashion" onchange="saveSettings()">
+        </div>
+      </div>
+    </div>
+
+    <div class="form-grid" style="grid-template-columns: 1fr 1fr;">
+      <!-- ITEMS -->
+      <div class="panel">
+        <div class="panel-head"><div class="panel-title">Items / Frocks</div></div>
+        <div style="display:flex; gap:8px; margin-bottom:12px;">
+          <input type="text" id="newItemInput" class="settings-input" placeholder="Add new item...">
+          <button class="btn-primary" onclick="addSettingItem('items')" style="padding: 10px 18px;">Add</button>
+        </div>
+        <div id="itemsList" style="display:flex; flex-direction:column; gap:6px;"></div>
+      </div>
+
+      <!-- COLORS -->
+      <div class="panel">
+        <div class="panel-head"><div class="panel-title">Colors</div></div>
+        <div style="display:flex; gap:8px; margin-bottom:12px;">
+          <input type="text" id="newColorInput" class="settings-input" placeholder="Add new color...">
+          <button class="btn-primary" onclick="addSettingItem('colors')" style="padding: 10px 18px;">Add</button>
+        </div>
+        <div id="colorsList" style="display:flex; flex-direction:column; gap:6px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEW: DASHBOARD -->
+  <div id="dashboardView">
+    
+    <!-- QUEUE ONLY VIEW (Chart is here) -->
+    <div id="queueOnlyView">
+      <div class="kpis" id="kpis"></div>
+
+      <div class="panel" style="margin-bottom: 22px;">
+        <div class="panel-head">
+          <div class="panel-title"><span class="dot"></span> Order Status Overview</div>
+        </div>
+        <div style="height: 260px; width: 100%; position: relative;">
+          <canvas id="statusChart"></canvas>
+          <div id="chartCenterText" style="position: absolute; top: 50%; left: 35%; transform: translate(-50%, -50%); text-align: center; pointer-events: none;">
+            <div style="font-size: 26px; font-weight: 800; color: #1a1f2e;" id="chartTotalText">0</div>
+            <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #98a1b3; margin-top: 2px;">Total Orders</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- QUEUE PANEL -->
+    <section class="panel">
+      <div class="panel-head">
+        <div class="panel-title"><span class="dot"></span> <span id="listTitle">Queue</span></div>
+      </div>
+
+      <div class="toolbar">
+        <div class="search">
+          <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <input type="text" id="searchBox" placeholder="Search name, phone, order ID, tracking…">
+        </div>
+        <select id="filterStatus">
+          <option value="">All Order Status</option>
+          <option>Pending</option><option>Confirmed</option>
+          <option>Shipped</option><option>Delivered</option>
+          <option>Cancelled</option>
+        </select>
+        <select id="filterDelivery">
+          <option value="">All Couriers</option>
+          <option>DOMEX</option><option>SL Post</option><option>Other</option>
+        </select>
+      </div>
+
+      <div class="queue" id="queueList"></div>
+    </section>
+  </div>
+</main>
+
+<!-- MODAL (New Order Form) -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">➕ New Order</div>
+      <button class="btn-close" onclick="closeModal()">×</button>
+    </div>
+
+    <form id="orderForm">
+      <div class="section-label">Customer</div>
+      <div class="form-grid">
+        <div class="field">
+          <label>Name *</label>
+          <input type="text" id="custName" required placeholder="Nimal Perera">
+        </div>
+        <div class="field">
+          <label>Phone *</label>
+          <input type="tel" id="custPhone" required placeholder="0771234567">
+        </div>
+        <div class="field">
+          <label>Address *</label>
+          <input type="text" id="custAddress" required placeholder="No 12, Main St, Colombo">
+        </div>
+      </div>
+
+      <div class="section-label">Order Details</div>
+      <div class="form-grid">
+        <div class="field">
+          <label>Item / Product *</label>
+          <select id="item" required>
+            <option value="">Select Item...</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Size</label>
+          <select id="size">
+            <option value="">—</option>
+            <option>XS</option><option>S</option><option>M</option>
+            <option>L</option><option>XL</option><option>XXL</option>
+            <option>Free Size</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Color</label>
+          <select id="color">
+            <option value="">Select Color...</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Quantity</label>
+          <input type="number" id="qty" min="1" value="1">
+        </div>
+        <div class="field">
+          <label>Price (LKR)</label>
+          <input type="number" id="price" min="0" step="0.01" placeholder="2500">
+        </div>
+        <div class="field">
+          <label>Payment</label>
+          <select id="payment">
+            <option>Cash on Delivery</option>
+            <option>Bank Transfer</option>
+            <option>Online Payment</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="section-label">Delivery</div>
+      <div class="form-grid">
+        <div class="field">
+          <label>Courier</label>
+          <select id="deliveryOption">
+            <option value="">—</option>
+            <option>DOMEX</option>
+            <option>SL Post</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Tracking Number <span class="opt">(optional)</span></label>
+          <input type="text" id="tracking" placeholder="Leave blank if not dispatched">
+        </div>
+        <div class="field">
+          <label>Order Status</label>
+          <select id="orderStatus">
+            <option>Pending</option><option>Confirmed</option>
+            <option>Shipped</option><option>Delivered</option>
+            <option>Cancelled</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-grid" style="margin-top:14px;">
+        <div class="field field-full">
+          <label>Notes <span class="opt">(optional)</span></label>
+          <textarea id="notes" placeholder="Special instructions…"></textarea>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="btn-ghost" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="btn-primary">Add to Queue</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="js/app.js"></script>
+</body>
+</html>
